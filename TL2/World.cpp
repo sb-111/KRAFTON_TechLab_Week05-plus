@@ -28,34 +28,40 @@ UWorld::UWorld() : ResourceManager(UResourceManager::GetInstance())
 , SelectionManager(USelectionManager::GetInstance())
 , BVH(nullptr)
 {
+
+
 }
 
 UWorld::~UWorld()
 {
 	for (AActor* Actor : Actors)
 	{
-		ObjectFactory::DeleteObject(Actor);
+		if (Actor->GetPropertyFlag() != EPropertyFlag::CPF_DuplicateTransient) {
+			ObjectFactory::DeleteObject(Actor);
+		}
 	}
-	Actors.clear();
+		Actors.clear();
 
-	// 카메라 정리
-	ObjectFactory::DeleteObject(MainCameraActor);
-	MainCameraActor = nullptr;
+		// 카메라 정리
+		if (MainCameraActor->GetPropertyFlag() != EPropertyFlag::CPF_DuplicateTransient) {
+			ObjectFactory::DeleteObject(MainCameraActor);
+		}
+		MainCameraActor = nullptr;
 
-	// Grid 정리 
-	ObjectFactory::DeleteObject(GridActor);
-	GridActor = nullptr;
+		// Grid 정리 
+		ObjectFactory::DeleteObject(GridActor);
+		GridActor = nullptr;
 
-	// BVH 정리
-	if (BVH)
-	{
-		delete BVH;
-		BVH = nullptr;
+		// BVH 정리
+		if (BVH)
+		{
+			delete BVH;
+			BVH = nullptr;
+		}
+
+		// ObjManager 정리
+		//FObjManager::Clear();
 	}
-
-	// ObjManager 정리
-	//FObjManager::Clear();
-}
 
 static void DebugRTTI_UObject(UObject* Obj, const char* Title)
 {
@@ -954,11 +960,17 @@ UWorld* UWorld::DuplicateWorldForPIE(UWorld* EditorWorld)
 			PIEWorld->Actors.Add(PIEActor);
 		}
 	}
-	AGizmoActor* DuplicatedGizmo = EditorWorld->GetGizmoActor();
-	DuplicatedGizmo->SetWorld(PIEWorld);
-	PIEWorld->GizmoActor = DuplicatedGizmo;
 
-	// 5. ShowFlags와 ViewMode 복사
+	// 기즈모 복제
+	AGizmoActor* EditorGizmo = EditorWorld->GetGizmoActor();
+	if (EditorGizmo)
+	{
+		AGizmoActor* DuplicatedGizmo = EditorGizmo->Duplicate<AGizmoActor>();
+		DuplicatedGizmo->SetWorld(PIEWorld);
+		PIEWorld->GizmoActor = DuplicatedGizmo;
+	}
+
+	// ShowFlags와 ViewMode 복사
 	PIEWorld->ShowFlags = EditorWorld->ShowFlags;
 	PIEWorld->ViewModeIndex = EditorWorld->ViewModeIndex;
 
@@ -1013,10 +1025,17 @@ void UWorld::CleanupWorld()
 	}
 	Actors.Empty();
 
-	// 엔진 액터 삭제
+	// 엔진 액터 삭제 (카메라와 기즈모는 공유되므로 삭제하지 않음)
 	for (AActor* EngineActor : EngineActors)
 	{
-		ObjectFactory::DeleteObject(EngineActor);
+		if (Cast<ACameraActor>(EngineActor) || Cast<AGizmoActor>(EngineActor))
+		{
+			continue;
+		}
+		else
+		{
+			ObjectFactory::DeleteObject(EngineActor);
+		}
 	}
 	EngineActors.Empty();
 

@@ -59,6 +59,8 @@ public:
     void SetCameraSpeed(float InSpeed) { CameraMoveSpeed = InSpeed; EditorINI["CameraSpeed"] = std::to_string(CameraMoveSpeed); }
 
     void ProcessEditorCameraInput(float DeltaSeconds);
+    static EPropertyFlag GetPropertyFlag() { return EPropertyFlag::CPF_DuplicateTransient; }
+    
 private:
     UCameraComponent* CameraComponent = nullptr;
     

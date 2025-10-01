@@ -135,7 +135,9 @@ void FViewportClient::SetupCameraMode()
 }
 void FViewportClient::MouseMove(FViewport* Viewport, int32 X, int32 Y) {
 
-
+    if (!World->GetGizmoActor()) {
+        return;
+    }
     World->GetGizmoActor()->ProcessGizmoInteraction(Camera, Viewport, static_cast<float>(X), static_cast<float>(Y));
 
     if ( !bIsMouseButtonDown && !World->GetGizmoActor()->GetbIsHovering()&& bIsMouseRightButtonDown) // 직교투영이고 마우스 버튼이 눌려있을 때

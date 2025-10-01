@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Enums.h"
 #include "Object.h"
 #include "Vector.h"
@@ -84,7 +84,7 @@ public:
 
     // Duplicate function
     void DuplicateSubObjects() override;
-
+    static  EPropertyFlag GetPropertyFlag() { return EPropertyFlag::CPF_DuplicateTransient; }
 public:
     FName Name;
     USceneComponent* RootComponent = nullptr;

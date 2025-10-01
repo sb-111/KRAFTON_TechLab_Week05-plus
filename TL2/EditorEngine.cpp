@@ -3,6 +3,7 @@
 #include "EditorEngine.h"
 #include"GameEngine.h"
 #include "World.h"
+#include "SelectionManager.h"
 
 UEditorEngine::UEditorEngine()
 {
@@ -10,21 +11,46 @@ UEditorEngine::UEditorEngine()
 
 void UEditorEngine::Tick(float DeltaSeconds)
 {
-    // 인덱스 기반 루프로 iterator 무효화 방지
-    for (size_t i = 0; i < WorldContexts.size(); ++i)
+    // 지연 삭제 처리 (이전 프레임에서 요청된 삭제)
+    if (bPIEShutdownRequested)
     {
-        UWorld* World = WorldContexts[i].World();
-        if (!World) continue;
-
-        if (WorldContexts[i].WorldType == EWorldType::Editor)
+        // GameEngine 삭제
+        if (PendingDeleteGameEngine)
         {
-            World->Tick(DeltaSeconds);
+            ObjectFactory::DeleteObject(PendingDeleteGameEngine);
+          //  PendingDeleteGameEngine->EndGame();  // CleanupWorld 호출
+            PendingDeleteGameEngine = nullptr;
         }
+
+        // PIE 월드 삭제
+        if (PendingDeletePIEWorld)
+        {
+            ObjectFactory::DeleteObject(PendingDeletePIEWorld);
+            PendingDeletePIEWorld = nullptr;
+        }
+
+        bPIEShutdownRequested = false;
     }
 
-    // PIE가 돌고 있으면 같이 Tick
-    if (GameEngine)
+    // PIE 실행 중이면 PIE 월드만 Tick
+    if (GameEngine && GameEngine->GameWorld)
+    {
         GameEngine->Tick(DeltaSeconds);
+    }
+    else
+    {
+        // 에디터 모드일 때만 에디터 월드 Tick
+        for (size_t i = 0; i < WorldContexts.size(); ++i)
+        {
+            UWorld* World = WorldContexts[i].World();
+            if (!World) continue;
+
+            if (WorldContexts[i].WorldType == EWorldType::Editor)
+            {
+                World->Tick(DeltaSeconds);
+            }
+        }
+    }
 }
 
 void UEditorEngine::Render()
@@ -55,6 +81,9 @@ void UEditorEngine::StartPIE()
     UWorld* EditorWorld = GetWorld(EWorldType::Editor);
     if (!EditorWorld) return;
 
+    // PIE 시작 전 에디터 선택 해제 (PIE와 에디터 선택 분리)
+    USelectionManager::GetInstance().ClearSelection();
+
     UWorld* PIEWorld = UWorld::DuplicateWorldForPIE(EditorWorld);
     if (!PIEWorld) return;
 
@@ -68,6 +97,9 @@ void UEditorEngine::StartPIE()
 
 void UEditorEngine::EndPIE()
 {
+    if (!GameEngine)
+        return;
+
     UWorld* PIEWorld = nullptr;
 
     // PIE 월드 찾기
@@ -80,21 +112,28 @@ void UEditorEngine::EndPIE()
         }
     }
 
-    // GameEngine 정리
+    // PIE 종료 시 선택 해제 (PIE 액터 참조 제거)
+    USelectionManager::GetInstance().ClearSelection();
+
+    // GameEngine 정리 (CleanupWorld 호출)
     if (GameEngine)
     {
-        GameEngine->EndGame();  // CleanupWorld 호출
-        delete GameEngine;
-        GameEngine = nullptr;
+        // 지연 삭제를 위해 저장
+        PendingDeleteGameEngine = GameEngine;
+
+        GameEngine = nullptr;  // 즉시 nullptr로 설정해서 Tick/Render에서 안 쓰도록
     }
 
-    // PIE 월드 삭제
+    // PIE 월드 지연 삭제 예약
     if (PIEWorld)
     {
-        ObjectFactory::DeleteObject(PIEWorld);
+        PendingDeletePIEWorld = PIEWorld;
     }
 
-    // PIE WorldContext 제거
+    // 다음 Tick에서 삭제하도록 플래그 설정
+    bPIEShutdownRequested = true;
+
+    // PIE WorldContext 제거 (즉시)
     for (int i = (int)WorldContexts.size() - 1; i >= 0; --i)
     {
         if (WorldContexts[i].WorldType == EWorldType::PIE)

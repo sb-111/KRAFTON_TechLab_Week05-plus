@@ -16,6 +16,10 @@ public:
 protected:
     ~UEditorEngine();
 private:
+    // 지연 삭제용
+    UGameEngine* PendingDeleteGameEngine = nullptr;
+    UWorld* PendingDeletePIEWorld = nullptr;
+    bool bPIEShutdownRequested = false;
 
 
 

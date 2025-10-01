@@ -6,6 +6,7 @@
 #include "SSplitterV.h"
 #include "SMultiViewportWindow.h"
 #include "EditorEngine.h"
+#include"ObjManager.h"
 // TODO: Delete it, just Test
 
 float CLIENTWIDTH = 1024.0f;
@@ -219,8 +220,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		EditorWorld->SetRenderer(&renderer);//렌더러 설정
 		EditorWorld->Initialize();
 
-		UWorld* ActiveWorld = GetEngine()->GetWorld();//활성화 된 월드 입니다.
-
 
 
 
@@ -229,15 +228,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 		//메인 뷰포트 생성
 		SViewportWindow* MainViewport = new SViewportWindow();
-		MainViewport->Initialize(0, 0, 1000, 1000, ActiveWorld, renderer.GetRHIDevice()->GetDevice(), EViewportType::Perspective);
+		MainViewport->Initialize(0, 0, 1000, 1000, GetEngine()->GetActiveWorld(), renderer.GetRHIDevice()->GetDevice(), EViewportType::Perspective);
 		// 멀티 뷰포트 생성
 		SMultiViewportWindow* MultiViewportWindow = nullptr;
 		MultiViewportWindow = new SMultiViewportWindow();
 		FRect ScreenRect(0, 0, static_cast<float>(windowWidth), static_cast<float>(windowHeight));
-		MultiViewportWindow->Initialize(renderer.GetRHIDevice()->GetDevice(), ActiveWorld, ScreenRect, MainViewport);
+		MultiViewportWindow->Initialize(renderer.GetRHIDevice()->GetDevice(), GetEngine()->GetActiveWorld(), ScreenRect, MainViewport);
 		//월드에 뷰포드 설정
-		ActiveWorld->SetMultiViewportWindow(MultiViewportWindow);
-		ActiveWorld->SetMainViewport(MainViewport);
+		GetEngine()->GetActiveWorld()->SetMultiViewportWindow(MultiViewportWindow);
+		GetEngine()->GetActiveWorld()->SetMainViewport(MainViewport);
 
 
 
@@ -245,7 +244,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
 		//스폰을 위한 월드셋
-		UUIManager::GetInstance().SetWorld(ActiveWorld);
+		UUIManager::GetInstance().SetWorld(GetEngine()->GetActiveWorld());
 		//======================================================================================================================      
 		LARGE_INTEGER Frequency;
 		QueryPerformanceFrequency(&Frequency);
@@ -306,7 +305,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		}
 
 		delete MultiViewportWindow;
-
+		// ObjManager 정리
+		FObjManager::Clear();
 		UUIManager::GetInstance().Release();
 		ObjectFactory::DeleteAll(true);
 	}

@@ -6,6 +6,7 @@
 #include "AABoundingBoxComponent.h"
 #include "MeshComponent.h"
 #include "TextRenderComponent.h"
+#include"StaticMeshComponent.h"
 
 AActor::AActor()
 {
@@ -281,27 +282,40 @@ void AActor::DuplicateSubObjects()
 {
     TSet<UActorComponent*> DuplicatedComponents = OwnedComponents;
     OwnedComponents.Empty();
-    
+
     USceneComponent* NewRootComponent = nullptr;
 
     for (UActorComponent* Component : DuplicatedComponents)
     {
-        USceneComponent* NewComponent = Component->Duplicate<USceneComponent>();
-        
+        UActorComponent* NewComponent = nullptr;
+
+        // 각 컴포넌트를 자신의 실제 타입으로 복제
+        if (UStaticMeshComponent* StaticMeshComp = Cast<UStaticMeshComponent>(Component))
+        {
+            NewComponent = StaticMeshComp->Duplicate<UStaticMeshComponent>();
+        }
+        else if (USceneComponent* SceneComp = Cast<USceneComponent>(Component))
+        {
+            NewComponent = SceneComp->Duplicate<USceneComponent>();
+        }
+        else
+        {
+            NewComponent = Component->Duplicate<UActorComponent>();
+        }
+
         // 복제된 컴포넌트의 Owner를 현재 액터로 설정
         if (NewComponent)
         {
             NewComponent->SetOwner(this);
-        }
-        
-        OwnedComponents.Add(NewComponent);
-        
-        if (Component == RootComponent)
-        {
-            NewRootComponent = NewComponent;
+            OwnedComponents.Add(NewComponent);
+
+            if (Component == RootComponent)
+            {
+                NewRootComponent = Cast<USceneComponent>(NewComponent);
+            }
         }
     }
-    
+
     // RootComponent 업데이트
     RootComponent = NewRootComponent;
 }

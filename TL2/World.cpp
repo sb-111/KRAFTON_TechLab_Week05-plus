@@ -17,6 +17,7 @@
 #include "Frustum.h"
 #include "Octree.h"
 #include "BVH.h"
+#include"GizmoActor.h"
 
 extern float CLIENTWIDTH;
 extern float CLIENTHEIGHT;
@@ -53,7 +54,7 @@ UWorld::~UWorld()
 	}
 
 	// ObjManager 정리
-	FObjManager::Clear();
+	//FObjManager::Clear();
 }
 
 static void DebugRTTI_UObject(UObject* Obj, const char* Title)
@@ -150,8 +151,9 @@ void UWorld::InitializeGizmo()
 	{
 		GizmoActor->SetCameraActor(MainCameraActor);
 	}
-
+	
 	UIManager.SetGizmoActor(GizmoActor);
+	
 }
 
 void UWorld::InitializeSceneGraph(TArray<AActor*> &Actors)
@@ -191,14 +193,10 @@ void UWorld::Render()
 	UIManager.Render();
 
 	// UIManager의 뷰포트 전환 상태에 따라 렌더링 변경 SWidget으로 변경해줄거임
-
-
 	if (MultiViewport)
 	{
 		MultiViewport->OnRender();
 	}
-
-
 
 	//프레임 종료 
 	UIManager.EndFrame();
@@ -908,13 +906,14 @@ UWorld* UWorld::DuplicateWorldForPIE(UWorld* EditorWorld)
 	// 2. 렌더링 인프라 공유 (에디터 월드와 같은 Renderer, Viewport 사용)
 	PIEWorld->Renderer = EditorWorld->Renderer;
 	PIEWorld->MainViewport = EditorWorld->MainViewport;
+
 	PIEWorld->MultiViewport = EditorWorld->MultiViewport;
 
-	// 3. 카메라 복제
+	 //3. 카메라 복제
 	if (EditorWorld->MainCameraActor)
 	{
-		UObject* DupCam = EditorWorld->MainCameraActor->Duplicate<ACameraActor>();
-		PIEWorld->MainCameraActor = Cast<ACameraActor>(DupCam);
+		
+		PIEWorld->MainCameraActor = EditorWorld->MainCameraActor;
 		if (PIEWorld->MainCameraActor)
 		{
 			PIEWorld->MainCameraActor->SetWorld(PIEWorld);
@@ -927,10 +926,27 @@ UWorld* UWorld::DuplicateWorldForPIE(UWorld* EditorWorld)
 	{
 		if (!EditorActor) continue;
 
-		// 액터 복제
-		UObject* DuplicatedObj = EditorActor->Duplicate<AActor>();
-		AActor* PIEActor = Cast<AActor>(DuplicatedObj);
+		// 각 액터를 실제 타입으로 복제
+		UObject* DuplicatedObj = nullptr;
 
+		if (AStaticMeshActor* StaticMeshActor = Cast<AStaticMeshActor>(EditorActor))
+		{
+			DuplicatedObj = StaticMeshActor->Duplicate<AStaticMeshActor>();
+		}
+		else if (ACameraActor* CameraActor = Cast<ACameraActor>(EditorActor))
+		{
+			DuplicatedObj = CameraActor->Duplicate<ACameraActor>();
+		}
+		else if (AGizmoActor* GizmoActor = Cast<AGizmoActor>(EditorActor))
+		{
+			DuplicatedObj = GizmoActor->Duplicate<AGizmoActor>();
+		}
+		else
+		{
+			DuplicatedObj = EditorActor->Duplicate<AActor>();
+		}
+
+		AActor* PIEActor = Cast<AActor>(DuplicatedObj);
 		if (PIEActor)
 		{
 			// PIE 월드에 액터 등록
@@ -938,6 +954,9 @@ UWorld* UWorld::DuplicateWorldForPIE(UWorld* EditorWorld)
 			PIEWorld->Actors.Add(PIEActor);
 		}
 	}
+	AGizmoActor* DuplicatedGizmo = EditorWorld->GetGizmoActor();
+	DuplicatedGizmo->SetWorld(PIEWorld);
+	PIEWorld->GizmoActor = DuplicatedGizmo;
 
 	// 5. ShowFlags와 ViewMode 복사
 	PIEWorld->ShowFlags = EditorWorld->ShowFlags;

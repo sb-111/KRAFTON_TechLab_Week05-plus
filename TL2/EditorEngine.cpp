@@ -4,6 +4,8 @@
 #include"GameEngine.h"
 #include "World.h"
 #include "SelectionManager.h"
+#include "FViewportClient.h"
+#include"SViewportWindow.h"
 
 UEditorEngine::UEditorEngine()
 {
@@ -114,6 +116,16 @@ void UEditorEngine::EndPIE()
 
     // PIE 종료 시 선택 해제 (PIE 액터 참조 제거)
     USelectionManager::GetInstance().ClearSelection();
+
+    // ViewportClient의 World를 에디터 월드로 복원
+    UWorld* EditorWorld = GetWorld(EWorldType::Editor);
+    if (EditorWorld && EditorWorld->GetMainViewport())
+    {
+        if (FViewportClient* ViewportClient = EditorWorld->GetMainViewport()->GetViewportClient())
+        {
+            ViewportClient->SetWorld(EditorWorld);
+        }
+    }
 
     // GameEngine 정리 (CleanupWorld 호출)
     if (GameEngine)

@@ -216,6 +216,7 @@ void SMultiViewportWindow::OnRender()
 
 void SMultiViewportWindow::OnUpdate(float DeltaSeconds)
 {
+	World = GetEngine()->GetActiveWorld();
 	if (RootSplitter) {
 		// 메뉴바 높이만큼 아래로 이동
 		float menuBarHeight = ImGui::GetFrameHeight();

@@ -31,8 +31,22 @@ UWorld* UEngine::GetWorld(EWorldType InWorldType)
 
 UWorld* UEngine::GetActiveWorld()
 {
-    if (!WorldContexts.empty())
-        return WorldContexts.back().World();
+    // PIE 실행 중이면 PIE 월드 우선 반환
+    UWorld* PIEWorld = GetWorld(EWorldType::PIE);
+    if (PIEWorld)
+        return PIEWorld;
+
+    // 아니면 에디터 월드 반환
+    UWorld* EditorWorld = GetWorld(EWorldType::Editor);
+    if (EditorWorld)
+        return EditorWorld;
+
+    // 그것도 없으면 게임 월드
+    UWorld* GameWorld = GetWorld(EWorldType::Game);
+    if (GameWorld)
+        return GameWorld;
+
+    // 아무것도 없으면 nullptr
     return nullptr;
 }
 

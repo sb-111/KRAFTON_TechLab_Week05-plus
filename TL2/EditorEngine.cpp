@@ -3,6 +3,7 @@
 #include "EditorEngine.h"
 #include"GameEngine.h"
 #include "World.h"
+#include "SelectionManager.h"
 
 UEditorEngine::UEditorEngine()
 {
@@ -80,6 +81,9 @@ void UEditorEngine::StartPIE()
     UWorld* EditorWorld = GetWorld(EWorldType::Editor);
     if (!EditorWorld) return;
 
+    // PIE 시작 전 에디터 선택 해제 (PIE와 에디터 선택 분리)
+    USelectionManager::GetInstance().ClearSelection();
+
     UWorld* PIEWorld = UWorld::DuplicateWorldForPIE(EditorWorld);
     if (!PIEWorld) return;
 
@@ -108,14 +112,15 @@ void UEditorEngine::EndPIE()
         }
     }
 
+    // PIE 종료 시 선택 해제 (PIE 액터 참조 제거)
+    USelectionManager::GetInstance().ClearSelection();
+
     // GameEngine 정리 (CleanupWorld 호출)
     if (GameEngine)
     {
-        
-
         // 지연 삭제를 위해 저장
         PendingDeleteGameEngine = GameEngine;
-       
+
         GameEngine = nullptr;  // 즉시 nullptr로 설정해서 Tick/Render에서 안 쓰도록
     }
 

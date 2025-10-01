@@ -22,6 +22,7 @@ FViewportClient::~FViewportClient()
 {
 }
 void FViewportClient::Tick(float DeltaTime) {
+    World = GetEngine()->GetActiveWorld();
     if (PerspectiveCameraInput)
     {
         Camera->ProcessEditorCameraInput(DeltaTime);

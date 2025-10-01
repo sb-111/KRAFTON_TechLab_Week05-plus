@@ -82,6 +82,7 @@ void SViewportWindow::OnRender()
 
 void SViewportWindow::OnUpdate(float DeltaSeconds)
 {
+	
 	if (!Viewport)
 		return;
 

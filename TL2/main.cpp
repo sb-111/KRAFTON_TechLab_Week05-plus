@@ -6,6 +6,7 @@
 #include "SSplitterV.h"
 #include "SMultiViewportWindow.h"
 #include "EditorEngine.h"
+#include"ObjManager.h"
 // TODO: Delete it, just Test
 
 float CLIENTWIDTH = 1024.0f;
@@ -306,7 +307,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 		}
 
 		delete MultiViewportWindow;
-
+		// ObjManager 정리
+		FObjManager::Clear();
 		UUIManager::GetInstance().Release();
 		ObjectFactory::DeleteAll(true);
 	}

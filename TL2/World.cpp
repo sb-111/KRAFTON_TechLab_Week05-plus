@@ -53,7 +53,7 @@ UWorld::~UWorld()
 	}
 
 	// ObjManager 정리
-	FObjManager::Clear();
+	//FObjManager::Clear();
 }
 
 static void DebugRTTI_UObject(UObject* Obj, const char* Title)

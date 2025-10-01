@@ -64,7 +64,7 @@ namespace ObjectFactory
     void DeleteObject(UObject* Obj)
     {
         if (!Obj) return;
-
+        if (Obj->GetPropertyFlag()== EPropertyFlag::CPF_DuplicateTransient) return;//얕은 복사일경우 삭제 X!!!!
         // Important: DO NOT dereference Obj fields before verifying it is still in GUObjectArray.
         int32 foundIndex = -1;
         for (int32 i = 0; i < GUObjectArray.Num(); ++i)

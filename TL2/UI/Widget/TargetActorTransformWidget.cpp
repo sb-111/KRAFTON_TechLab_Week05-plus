@@ -7,6 +7,8 @@
 #include "Vector.h"
 #include "GizmoActor.h"
 #include <string>
+
+#include "BillboardComponent.h"
 #include "StaticMeshActor.h"    
 #include "StaticMeshComponent.h"
 #include "ResourceManager.h"    
@@ -143,7 +145,8 @@ void UTargetActorTransformWidget::RenderWidget()
 		static const TArray<TPair<FString, UClass*>> AddableComponentTypes = {
 			{ "StaticMesh Component", UStaticMeshComponent::StaticClass() },
 			{ "Text Component", UTextRenderComponent::StaticClass() },
-			{ "Scene Component", USceneComponent::StaticClass() }
+			{ "Scene Component", USceneComponent::StaticClass() },
+			{ "Billboard Component", UBillboardComponent::StaticClass() }
 		};
 
 		// 컴포넌트 추가 메뉴
@@ -158,7 +161,19 @@ void UTargetActorTransformWidget::RenderWidget()
 
 			if (ImGui::Button("-삭제"))
 			{
-				SelectedActor->DeleteComponent(SelectedComponent);
+				// 컴포넌트 삭제 시 상위 컴포넌트로 선택되도록 설정
+				USceneComponent* ParentComponent = SelectedComponent->GetAttachParent();
+				if (SelectedActor->DeleteComponent(SelectedComponent))
+				{
+					if (ParentComponent)
+					{
+						SelectedComponent = ParentComponent;
+					}
+					else
+					{
+						SelectedComponent = SelectedActor->GetRootComponent();
+					}
+				}
 			}
 
 			// "Add Component" 버튼에 대한 팝업 메뉴 정의

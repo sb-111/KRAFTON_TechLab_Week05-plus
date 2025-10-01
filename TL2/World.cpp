@@ -435,10 +435,10 @@ void UWorld::Tick(float DeltaSeconds)
 	{
 		if (Actor) Actor->Tick(DeltaSeconds);
 	}
-	/*for (AActor* EngineActor : EngineActors)
+	for (AActor* EngineActor : EngineActors)
 	{
 		if (EngineActor) EngineActor->Tick(DeltaSeconds);
-	}*/
+	}
 	//GizmoActor->Tick(DeltaSeconds);
 
 	//ProcessActorSelection();
@@ -954,7 +954,7 @@ UWorld* UWorld::DuplicateWorldForPIE(UWorld* EditorWorld)
 			PIEWorld->Actors.Add(PIEActor);
 		}
 	}
-	AGizmoActor* DuplicatedGizmo =NewObject<AGizmoActor>();
+	AGizmoActor* DuplicatedGizmo = EditorWorld->GetGizmoActor();
 	DuplicatedGizmo->SetWorld(PIEWorld);
 	PIEWorld->GizmoActor = DuplicatedGizmo;
 

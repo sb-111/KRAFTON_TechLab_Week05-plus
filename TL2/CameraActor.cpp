@@ -40,6 +40,17 @@ ACameraActor::ACameraActor()
 void ACameraActor::SetPerspectiveCameraInput(bool InPerspectiveCameraInput) {
     PerspectiveCameraInput = InPerspectiveCameraInput;
 }
+void ACameraActor::DuplicateSubObjects()
+{
+    for (UActorComponent* Component : OwnedComponents)
+    {
+        if (UCameraComponent* DuplicatedCameraComponent = Cast<UCameraComponent>(Component))
+        {
+            CameraComponent = DuplicatedCameraComponent;
+            break;
+        }
+    }
+}
 void ACameraActor::Tick(float DeltaSeconds)
 {
     //if (PerspectiveCameraInput) {

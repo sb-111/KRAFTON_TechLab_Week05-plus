@@ -25,6 +25,7 @@ public:
 
     void SetPerspectiveCameraInput(bool InPerspectiveCameraInput);
 
+    void DuplicateSubObjects() override;
 protected:
     ~ACameraActor() override;
 

@@ -120,34 +120,37 @@ public:                                                                       \
 template<typename T>
 T* UObject::Duplicate()
 {
-    T* NewObject;
-    
+    T* DuplicateObject = nullptr;
+
     EPropertyFlag EffectiveFlags = T::GetPropertyFlag();
-    
+
     if ((EffectiveFlags & EPropertyFlag::CPF_DuplicateTransient) != EPropertyFlag::CPF_None)
     {
         // New Instance: 기본 생성자로 새 객체 생성
-        NewObject = new T();
+        DuplicateObject = NewObject<T>();
     }
     else if ((EffectiveFlags & EPropertyFlag::CPF_EditAnywhere) != EPropertyFlag::CPF_None)
     {
-        // Shallow Copy: 에디터에서 편집 가능한 얕은 복사
-        NewObject = new T(*static_cast<T*>(this));
+        // Shallow Copy: 복사 생성자로 얕은 복사
+        DuplicateObject = new T(*static_cast<T*>(this));
+        GUObjectArray.Add(DuplicateObject);
     }
     else if ((EffectiveFlags & EPropertyFlag::CPF_Instanced) != EPropertyFlag::CPF_None)
     {
-        // Deep Copy: 참조된 객체도 Deep Copy
-        NewObject = new T(*static_cast<T*>(this));
-        NewObject->DuplicateSubObjects();
+        // Deep Copy: 복사 생성자 + DuplicateSubObjects
+        DuplicateObject = new T(*static_cast<T*>(this));
+        GUObjectArray.Add(DuplicateObject);
+        DuplicateObject->DuplicateSubObjects();
     }
     else // 기본값: Deep Copy
     {
-        NewObject = new T(*static_cast<T*>(this));
-        NewObject->DuplicateSubObjects();
+        DuplicateObject = new T(*static_cast<T*>(this));
+        GUObjectArray.Add(DuplicateObject);
+        DuplicateObject->DuplicateSubObjects();
     }
-    
+
     // UUID 갱신 (새로운 객체는 고유 ID 필요)
-    NewObject->UUID = GenerateUUID();
-    
-    return NewObject;
+    //DuplicateObject->UUID = GenerateUUID();
+
+    return DuplicateObject;
 }

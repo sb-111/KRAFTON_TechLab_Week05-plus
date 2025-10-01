@@ -17,6 +17,7 @@ void UEditorEngine::Tick(float DeltaSeconds)
         if (PendingDeleteGameEngine)
         {
             ObjectFactory::DeleteObject(PendingDeleteGameEngine);
+          //  PendingDeleteGameEngine->EndGame();  // CleanupWorld 호출
             PendingDeleteGameEngine = nullptr;
         }
 
@@ -110,10 +111,11 @@ void UEditorEngine::EndPIE()
     // GameEngine 정리 (CleanupWorld 호출)
     if (GameEngine)
     {
-        GameEngine->EndGame();  // CleanupWorld 호출
+        
 
         // 지연 삭제를 위해 저장
         PendingDeleteGameEngine = GameEngine;
+       
         GameEngine = nullptr;  // 즉시 nullptr로 설정해서 Tick/Render에서 안 쓰도록
     }
 

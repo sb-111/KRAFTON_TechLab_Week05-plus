@@ -48,6 +48,22 @@ void AStaticMeshActor::SetCollisionComponent(EPrimitiveType InType)
     CollisionComponent->SetPrimitiveType(InType);
 }
 
+/*
+* @brief 스태틱 메쉬 컴포넌트를 Deep Copy
+*/
+void AStaticMeshActor::DuplicateSubObjects()
+{
+    // AActor가 복제해준 결과물 중에서 자신이 필요한 컴포넌트 찾아 연결해줌
+    for (UActorComponent* Component : OwnedComponents)
+    {
+        if (UStaticMeshComponent* StaticMeshComp = Cast<UStaticMeshComponent>(Component))
+        {
+            StaticMeshComponent = StaticMeshComp;
+            break;
+        }
+    }
+}
+
 // 특화된 멤버 컴포넌트 CollisionComponent, StaticMeshComponent 는 삭제 시 포인터를 초기화합니다.
 bool AStaticMeshActor::DeleteComponent(USceneComponent* ComponentToDelete)
 {

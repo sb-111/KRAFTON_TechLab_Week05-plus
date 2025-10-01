@@ -23,7 +23,7 @@ public:
 
     void SetMaterialInfo(const FObjMaterialInfo& InMaterialInfo) { MaterialInfo = InMaterialInfo; }
     const FObjMaterialInfo& GetMaterialInfo() const { return MaterialInfo; }
-
+    static EPropertyFlag GetPropertyFlag() { return EPropertyFlag::CPF_EditAnywhere; }
 private:
 	UShader* Shader = nullptr;
 	UTexture* Texture= nullptr;

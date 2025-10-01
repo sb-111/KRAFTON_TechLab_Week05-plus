@@ -266,4 +266,22 @@ void USceneComponent::UpdateRelativeTransform()
 void USceneComponent::DuplicateSubObjects()
 {
     // TBD
+    if (!AttachChildren.IsEmpty())
+    {
+        TArray<USceneComponent*> NewChildren;
+        for (USceneComponent* OriginalChild : AttachChildren)
+        {
+            if (!OriginalChild)
+            {
+                continue;
+            }
+            // 복사된 자식
+            USceneComponent* NewChild = OriginalChild->Duplicate<USceneComponent>();
+            // 복사된 자식의 부모 설정
+            NewChild->AttachParent = this;
+            NewChildren.Add(NewChild);
+        }
+        AttachChildren = NewChildren; // 깊은 복사된 새 배열로 교체
+    }
+    
 }

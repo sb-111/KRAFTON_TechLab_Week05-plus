@@ -19,6 +19,8 @@ public:
     void SetStaticMeshComponent(UStaticMeshComponent* InStaticMeshComponent);
 	void SetCollisionComponent(EPrimitiveType InType = EPrimitiveType::Default);
 
+    void DuplicateSubObjects() override;
+
 protected:
     UStaticMeshComponent* StaticMeshComponent;
 };

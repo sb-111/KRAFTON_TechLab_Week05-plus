@@ -34,6 +34,8 @@ public:
     void BuildMeshBVH();
     FNarrowPhaseBVHNode* GetMeshBVH() const { return MeshBVH; }
 
+    static EPropertyFlag GetPropertyFlag() { return EPropertyFlag::CPF_EditAnywhere; }
+
 private:
     void CreateVertexBuffer(FMeshData* InMeshData, ID3D11Device* InDevice, EVertexLayoutType InVertexType);
 	void CreateVertexBuffer(FStaticMesh* InStaticMesh, ID3D11Device* InDevice, EVertexLayoutType InVertexType);

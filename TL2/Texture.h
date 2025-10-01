@@ -20,7 +20,7 @@ public:
 	DXGI_FORMAT GetFormat() const { return Format; }
 
 	void ReleaseResources();
-
+	static EPropertyFlag GetPropertyFlag() { return EPropertyFlag::CPF_EditAnywhere; }
 private:
 	ID3D11Texture2D* Texture2D;
 	ID3D11ShaderResourceView* ShaderResourceView;

@@ -8,6 +8,9 @@
 #include"SViewportWindow.h"
 #include"SMultiViewportWindow.h"
 #include "EditorClipboard.h"
+#include "EditorCommandHistory.h"
+#include "PasteActorCommand.h"
+#include "DuplicateActorCommand.h"
 #include "UI/UIManager.h"
 #include "GizmoActor.h"
 UEditorEngine::UEditorEngine()
@@ -198,7 +201,7 @@ void UEditorEngine::ProcessEditorShortcuts()
                 UE_LOG("EditorEngine: No actors selected to copy");
             }
         }
-        // Ctrl+V: Paste
+        // Ctrl+V: Paste (Command 패턴 사용)
         else if (InputManager.IsKeyPressed('V'))  // VK 'V' = 0x56
         {
             if (UEditorClipboard::GetInstance().HasCopiedActors())
@@ -206,33 +209,24 @@ void UEditorEngine::ProcessEditorShortcuts()
                 UWorld* EditorWorld = GetWorld(EWorldType::Editor);
                 if (!EditorWorld) return;
 
-                TArray<AActor*> PastedActors = UEditorClipboard::GetInstance().Paste(EditorWorld);
-
-                // 붙여넣은 액터들을 선택
-                if (!PastedActors.empty())
-                {
-                    USelectionManager::GetInstance().ClearSelection();
-                    for (AActor* Actor : PastedActors)
-                    {
-                        USelectionManager::GetInstance().SelectActor(Actor);
-                    }
-
-                    // 첫 번째 액터를 Gizmo 타겟으로 설정
-                    AGizmoActor* GizmoActor = EditorWorld->GetGizmoActor();
-                    if (GizmoActor && !PastedActors.empty())
-                    {
-                        GizmoActor->SetTargetActor(PastedActors[0]);
-                        GizmoActor->SetActorLocation(PastedActors[0]->GetActorLocation());
-                    }
-
-                    // UI 업데이트
-                    UUIManager::GetInstance().SetPickedActor(PastedActors[0]);
-                }
+                // PasteActorCommand 생성 및 실행
+                PasteActorCommand* PasteCmd = new PasteActorCommand(EditorWorld);
+                UEditorCommandHistory::GetInstance().ExecuteCommand(PasteCmd);
             }
             else
             {
                 UE_LOG("EditorEngine: Nothing to paste");
             }
+        }
+        // Ctrl+Z: Undo
+        else if (InputManager.IsKeyPressed('Z'))  // VK 'Z' = 0x5A
+        {
+            UEditorCommandHistory::GetInstance().Undo();
+        }
+        // Ctrl+Y: Redo
+        else if (InputManager.IsKeyPressed('Y'))  // VK 'Y' = 0x59
+        {
+            UEditorCommandHistory::GetInstance().Redo();
         }
     }
 }
@@ -257,30 +251,14 @@ void UEditorEngine::ProcessAltDragDuplication()
         AActor* TargetActor = GizmoActor->GetTargetActor();
         if (TargetActor)
         {
-            // 액터 복제
-            AActor* DuplicatedActor = Cast<AActor>(TargetActor->Duplicate());
+            // DuplicateActorCommand 생성 및 실행
+            DuplicateActorCommand* DuplicateCmd = new DuplicateActorCommand(EditorWorld, TargetActor);
+            UEditorCommandHistory::GetInstance().ExecuteCommand(DuplicateCmd);
 
-            if (DuplicatedActor)
-            {
-                // 월드에 스폰
-                EditorWorld->SpawnActor(DuplicatedActor);
+            // 복제 처리 완료 표시
+            bAltDragDuplicationHandled = true;
 
-                // 복제된 액터를 선택
-                USelectionManager::GetInstance().ClearSelection();
-                USelectionManager::GetInstance().SelectActor(DuplicatedActor);
-
-                // 기즈모 타겟을 복제된 액터로 변경
-                GizmoActor->SetTargetActor(DuplicatedActor);
-                GizmoActor->SetActorLocation(DuplicatedActor->GetActorLocation());
-
-                // UI 업데이트
-                UUIManager::GetInstance().SetPickedActor(DuplicatedActor);
-
-                // 복제 처리 완료 표시
-                bAltDragDuplicationHandled = true;
-
-                UE_LOG("EditorEngine: Alt+Drag duplication completed");
-            }
+            UE_LOG("EditorEngine: Alt+Drag duplication completed");
         }
     }
 

@@ -331,6 +331,9 @@ enum class EEngineShowFlags : uint64
     // Lighting
     SF_Lighting = 1ull << 6,      // Enable/disable lighting
     
+    //Decal Projection
+    SF_DecalProjection = 1ull << 7,          // Show/hide decal projection
+
     // Default enabled flags
     SF_DefaultEnabled = SF_Primitives | SF_StaticMeshes | SF_Grid,
     

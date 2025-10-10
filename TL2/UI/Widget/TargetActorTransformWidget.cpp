@@ -16,6 +16,7 @@
 #include "TextRenderComponent.h"    
 #include <filesystem>
 #include <vector>
+#include "DecalProjectionComponent.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -184,7 +185,8 @@ void UTargetActorTransformWidget::RenderWidget()
 			{ "StaticMesh Component", UStaticMeshComponent::StaticClass() },
 			{ "Text Component", UTextRenderComponent::StaticClass() },
 			{ "Scene Component", USceneComponent::StaticClass() },
-			{ "Billboard Component", UBillboardComponent::StaticClass() }
+			{ "Billboard Component", UBillboardComponent::StaticClass() },
+			{ "DecalProjection Component", UDecalProjectionComponent::StaticClass() }
 		};
 
 		// 컴포넌트 추가 메뉴

@@ -49,6 +49,8 @@ public:
 
     void UpdateViewportBuffer(float StartX, float StartY, float SizeX, float SizeY);
 
+    void UpdateDecalProjectionBuffer(const FMatrix& DecalProjectionMatrix);
+
     void DrawIndexedPrimitiveComponent(UStaticMesh* InMesh, D3D11_PRIMITIVE_TOPOLOGY InTopology, const TArray<FMaterialSlot>& InComponentMaterialSlots);
 
     void UpdateUVScroll(const FVector2D& Speed, float TimeSec);

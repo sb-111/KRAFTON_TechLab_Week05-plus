@@ -281,6 +281,12 @@ void SViewportWindow::RenderToolbar()
 				Viewport->ToggleShowFlag(EEngineShowFlags::SF_BoundingBoxes);
 			}
 
+			bool bDecalProjectionEnabled = Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_DecalProjection);
+			if (ImGui::Checkbox("Decal Projection", &bDecalProjectionEnabled))
+			{
+				Viewport->ToggleShowFlag(EEngineShowFlags::SF_DecalProjection);
+			}
+
 			//// Wireframe
 			//bool bWireframeEnabled = Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_Wireframe);
 			//if (ImGui::Checkbox("Wireframe", &bWireframeEnabled))

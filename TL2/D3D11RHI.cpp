@@ -123,6 +123,7 @@ void D3D11RHI::Release()
     if (UVScrollCB) { UVScrollCB->Release(); UVScrollCB = nullptr; }
     if (InvWorldCB) { InvWorldCB->Release(); InvWorldCB = nullptr; }
     if (ViewportCB) { ViewportCB->Release(); ViewportCB = nullptr; }
+    if (DecalProjectionCB) { DecalProjectionCB->Release(); DecalProjectionCB = nullptr; }
     if (ConstantBuffer) { ConstantBuffer->Release(); ConstantBuffer = nullptr; }
 
     // 상태 객체
@@ -643,6 +644,14 @@ void D3D11RHI::CreateConstantBuffer()
     viewportDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     viewportDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     Device->CreateBuffer(&viewportDesc, nullptr, &ViewportCB);
+
+    // b6 : 데칼 프로젝션
+    D3D11_BUFFER_DESC decalProjectionDesc = {};
+    decalProjectionDesc.Usage = D3D11_USAGE_DYNAMIC;
+    decalProjectionDesc.ByteWidth = sizeof(FMatrix);
+    decalProjectionDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    decalProjectionDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    Device->CreateBuffer(&decalProjectionDesc, nullptr, &DecalProjectionCB);
 }
 
 void D3D11RHI::UpdateUVScrollConstantBuffers(const FVector2D& Speed, float TimeSec)
@@ -696,6 +705,19 @@ void D3D11RHI::UpdateViewportConstantBuffer(float StartX, float StartY, float Si
         memcpy(mapped.pData, &data, sizeof(ViewportBufferType));
         DeviceContext->Unmap(ViewportCB, 0);
         DeviceContext->PSSetConstantBuffers(6, 1, &ViewportCB);
+    }
+}
+void D3D11RHI::UpdateDecalProjectionConstantBuffer(const FMatrix& DecalProjectionMatrix)
+{
+    if (!DecalProjectionCB) return;
+
+    D3D11_MAPPED_SUBRESOURCE mapped;
+    if (SUCCEEDED(DeviceContext->Map(DecalProjectionCB, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+    {
+        memcpy(mapped.pData, &DecalProjectionMatrix, sizeof(FMatrix));
+        DeviceContext->Unmap(DecalProjectionCB, 0);
+        DeviceContext->VSSetConstantBuffers(6, 1, &DecalProjectionCB);
+        DeviceContext->PSSetConstantBuffers(6, 1, &DecalProjectionCB);
     }
 }
 
@@ -814,11 +836,11 @@ void D3D11RHI::CreateShader(ID3D11InputLayout** SimpleInputLayout, ID3D11VertexS
     ID3DBlob* vertexshaderCSO;
     ID3DBlob* pixelshaderCSO;
 
-    D3DCompileFromFile(L"ShaderW0.hlsl", nullptr, nullptr, "mainVS", "vs_5_0", 0, 0, &vertexshaderCSO, nullptr);
+    D3DCompileFromFile(L"ShaderW0.hlsl", nullptr, nullptr, "mainVS", "vs_5_0", D3DCOMPILE_DEBUG| D3DCOMPILE_SKIP_OPTIMIZATION, 0, &vertexshaderCSO, nullptr);
 
     Device->CreateVertexShader(vertexshaderCSO->GetBufferPointer(), vertexshaderCSO->GetBufferSize(), nullptr, SimpleVertexShader);
 
-    D3DCompileFromFile(L"ShaderW0.hlsl", nullptr, nullptr, "mainPS", "ps_5_0", 0, 0, &pixelshaderCSO, nullptr);
+    D3DCompileFromFile(L"ShaderW0.hlsl", nullptr, nullptr, "mainPS", "ps_5_0", D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION, 0, &pixelshaderCSO, nullptr);
 
     Device->CreatePixelShader(pixelshaderCSO->GetBufferPointer(), pixelshaderCSO->GetBufferSize(), nullptr, SimplePixelShader);
 

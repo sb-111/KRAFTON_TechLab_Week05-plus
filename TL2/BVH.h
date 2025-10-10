@@ -20,11 +20,11 @@ struct alignas(16) FOptimizedRay
     {
         // InverseDirection 계산 (0으로 나누기 방지)
         InverseDirection.X = (std::abs(InDirection.X) < KINDA_SMALL_NUMBER) ?
-                            (InDirection.X < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.X;
+            (InDirection.X < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.X;
         InverseDirection.Y = (std::abs(InDirection.Y) < KINDA_SMALL_NUMBER) ?
-                            (InDirection.Y < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.Y;
+            (InDirection.Y < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.Y;
         InverseDirection.Z = (std::abs(InDirection.Z) < KINDA_SMALL_NUMBER) ?
-                            (InDirection.Z < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.Z;
+            (InDirection.Z < 0.0f ? -1e30f : 1e30f) : 1.0f / InDirection.Z;
 
         // Sign 계산 (branchless slab method용)
         Sign[0] = (InverseDirection.X < 0.0f) ? 1 : 0;
@@ -111,6 +111,7 @@ public:
 
     // 빠른 레이 교차 검사 - 가장 가까운 액터 반환
     AActor* Intersect(const FVector& RayOrigin, const FVector& RayDirection, float& OutDistance) const;
+    void GetCollisionActorsWithOBB(const FOBB& OBB, TArray<AActor*>& OutCollisionActors) const;
 
     // 통계 정보
     int GetNodeCount() const { return Nodes.Num(); }
@@ -150,7 +151,10 @@ private:
 
     // 액터와의 교차 검사
     bool IntersectActor(const AActor* Actor, const FVector& RayOrigin, const FVector& RayDirection,
-                        float& OutDistance) const;
+        float& OutDistance) const;
+
+    //OBB와 충돌하는 리프노드 배열 생성
+    void CheckCollisionWidthOBB(int NodeIndex, const FOBB& OBB, TArray<uint32>& CollisionLeafIndices) const;
 
     // 상수
     static const int MaxActorsPerLeaf = 8;  // 리프당 최대 액터 수 (마이크로 BVH용)

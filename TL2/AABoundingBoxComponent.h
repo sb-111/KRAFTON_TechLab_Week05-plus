@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ShapeComponent.h"
+#include <math.h>
 
 struct FBox;
 struct FBound
@@ -77,6 +78,111 @@ struct FBound
     }
 };
 
+struct FOBB
+{
+    FVector Center;
+    FVector Axis[3]; //Forward, Right, Up
+    FVector Extents; //half size (x(Forward), y(Right), z(Up))
+    
+    //Decal Projection TestOBB 생성자
+    FOBB(const FBound& LocalAABB, const FTransform& WorldTransform)
+    {
+        ReCalculator(LocalAABB, WorldTransform);
+    }
+    void ReCalculator(const FBound& LocalAABB, const FTransform& WorldTransform)
+    {
+        FVector LocalAABBCenter = LocalAABB.GetCenter();
+        FVector LocalAABBExtent = LocalAABB.GetExtent();
+        FVector LocalAABBAxis[3] = { FVector(1,0,0),FVector(0,1,0),FVector(0,0,1) };
+
+        FMatrix WorldMatrix = WorldTransform.ToMatrixWithScaleLocalXYZ();
+        FVector4 WorldCenter = FVector4(LocalAABBCenter, 1) * WorldMatrix;
+        FVector4 WorldExtent = FVector4(LocalAABBExtent, 1) * WorldMatrix;
+        FVector4 WorldAxis[3];
+        WorldAxis[0] = FVector4(LocalAABBAxis[0], 1) * WorldMatrix;
+        WorldAxis[1] = FVector4(LocalAABBAxis[1], 1) * WorldMatrix;
+        WorldAxis[2] = FVector4(LocalAABBAxis[2], 1) * WorldMatrix;
+        Center = FVector(WorldCenter.X, WorldCenter.Y, WorldCenter.Z);
+        Extents = FVector(WorldExtent.X, WorldExtent.Y, WorldExtent.Z);
+        Axis[0] = FVector(LocalAABBAxis[0].X, LocalAABBAxis[0].Y, LocalAABBAxis[0].Z);
+        Axis[1] = FVector(LocalAABBAxis[1].X, LocalAABBAxis[1].Y, LocalAABBAxis[1].Z);
+        Axis[2] = FVector(LocalAABBAxis[2].X, LocalAABBAxis[2].Y, LocalAABBAxis[2].Z);
+    }
+
+    FVector GetVertex(uint32 idx) const
+    {
+        idx = idx % 8;
+        FVector Vertex = Center;
+        Vertex += (idx & 1) == 0 ? Axis[0] * Extents.X : -Axis[0] * Extents.X;
+        Vertex += (idx & (1 << 1)) == 0 ? Axis[1] * Extents.X : -Axis[1] * Extents.X;
+        Vertex += (idx & (1 << 2)) == 0 ? Axis[2] * Extents.X : -Axis[2] * Extents.X;
+        return Vertex;
+    }
+
+    bool IntersectWithAABB(const FBound& AABB) const
+    {
+        FVector SATAxises[15];
+        SATAxises[0] = FVector(1, 0, 0);
+        SATAxises[1] = FVector(0, 1, 0);
+        SATAxises[2] = FVector(0, 0, 1);
+        SATAxises[3] = Axis[0];
+        SATAxises[4] = Axis[1];
+        SATAxises[5] = Axis[2];
+
+        for (int i = 0; i < 3; i++)
+        {
+            SATAxises[6 + i * 3] = FVector::Cross(Axis[i], FVector(1, 0, 0));
+            SATAxises[6 + i * 3 + 1] = FVector::Cross(Axis[i], FVector(0, 1, 0));
+            SATAxises[6 + i * 3 + 2] = FVector::Cross(Axis[i], FVector(0, 0, 1));
+        }
+
+        for (FVector& SATAxis : SATAxises)
+        {
+            FVector Normal = SATAxis.GetNormalized();
+            if (Normal == FVector(0, 0, 0))
+            {
+                continue;
+            }
+
+            //AABB Min, Max 구하기
+            //한쪽 끝점과 반대쪽 끝점
+            FVector AABBOuter1 = FVector(SATAxis.X > 0 ? AABB.Min.X : AABB.Max.X, SATAxis.Y > 0 ? AABB.Min.Y : AABB.Max.Y, SATAxis.Z > 0 ? AABB.Min.Z : AABB.Max.Z);
+            FVector AABBOuter2 = FVector(SATAxis.X > 0 ? AABB.Max.X : AABB.Min.X, SATAxis.Y > 0 ? AABB.Max.Y : AABB.Min.Y, SATAxis.Z > 0 ? AABB.Max.Z : AABB.Min.Z);
+            float AABBDotValue1 = Normal.Dot(AABBOuter1);
+            float AABBDotValue2 = Normal.Dot(AABBOuter2);
+            float AABBMin = AABBDotValue1 < AABBDotValue2 ? AABBDotValue1 : AABBDotValue2;
+            float AABBMax = AABBDotValue1 < AABBDotValue2 ? AABBDotValue2 : AABBDotValue1;
+
+            //OBB Min, Max 구하기
+            float OBBMin = 0, OBBMax = 0;
+            FVector OBBVertex = GetVertex(0);
+            float OBBVertexDotValue = Normal.Dot(OBBVertex);
+            OBBMin = OBBVertexDotValue;
+            OBBMax = OBBVertexDotValue;
+            for (int i = 1; i < 8; i++)
+            {
+                OBBVertex = GetVertex(i);
+                OBBVertexDotValue = Normal.Dot(OBBVertex);
+                if (OBBMin > OBBVertexDotValue)
+                {
+                    OBBMin = OBBVertexDotValue;
+                }
+                else if (OBBMax < OBBVertexDotValue)
+                {
+                    OBBMax = OBBVertexDotValue;
+                }
+            }
+
+            //A의 최대가 B의 최소보다 작거나, B의 최대가 A의 최소보다 작으면 겹치지 않음
+            if (AABBMax < OBBMin || OBBMax < AABBMin)
+            {
+                //한 축이라도 겹치지 않으면 충돌 x
+                return false;
+            }
+        }
+        return true;
+    }
+};
 struct FOrientedBound
 {
     FVector Center;

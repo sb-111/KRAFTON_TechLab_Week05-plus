@@ -122,6 +122,31 @@ AActor* FBVH::Intersect(const FVector& RayOrigin, const FVector& RayDirection, f
         return nullptr;
     }
 }
+void FBVH::GetCollisionActorsWithOBB(const FOBB& OBB, TArray<AActor*>& OutCollisionActors) const
+{
+    //교차되는 리프노드 idx TArray로 가지고 있어야함
+    //리프노드 배열에서 충돌하는 오브젝트 배열 생성
+
+    if (Nodes.size() == 0)
+    {
+        return;
+    }
+    TArray<uint32> CollisionLeafIndices;
+    CheckCollisionWidthOBB(0, OBB, CollisionLeafIndices);
+
+    for (uint32 CollisionLeafIndex : CollisionLeafIndices)
+    {
+        const FBVHNode& Node = Nodes[CollisionLeafIndex];
+        for (int i = 0; i < Node.ActorCount; i++)
+        {
+            int ActorBoundIdx = ActorIndices[Node.FirstActor + i];
+            if (OBB.IntersectWithAABB(ActorBounds[ActorBoundIdx].Bounds))
+            {
+                OutCollisionActors.Add(ActorBounds[ActorBoundIdx].Actor);
+            }
+        }
+    }
+}
 
 int FBVH::BuildRecursive(int FirstActor, int ActorCount, int Depth)
 {
@@ -487,4 +512,21 @@ bool FBVH::IntersectActor(const AActor* Actor, const FVector& RayOrigin, const F
     Ray.Direction = RayDirection;
 
     return CPickingSystem::CheckActorPicking(Actor, Ray, OutDistance);
+}
+
+void FBVH::CheckCollisionWidthOBB(int NodeIndex, const FOBB& OBB, TArray<uint32>& CollisionLeafIndices) const
+{
+    const FBVHNode& Node = Nodes[NodeIndex];
+    if (OBB.IntersectWithAABB(Node.BoundingBox))
+    {
+        if (Node.IsLeaf())
+        {
+            CollisionLeafIndices.Add(NodeIndex);
+        }
+        else
+        {
+            CheckCollisionWidthOBB(Node.LeftChild, OBB, CollisionLeafIndices);
+            CheckCollisionWidthOBB(Node.RightChild, OBB, CollisionLeafIndices);
+        }
+    }
 }

@@ -20,6 +20,7 @@
 #include"UEContainer.h"
 #include"DecalComponent.h"
 #include"DecalActor.h"
+#include"DecalProjectionComponent.h"
 
 
 extern float CLIENTWIDTH;
@@ -235,7 +236,7 @@ void UWorld::SetRenderer(URenderer* InRenderer)
 }
 
 void UWorld::Render()
-{
+{    
     Renderer->BeginFrame();
     UIManager.Render();
 
@@ -253,6 +254,10 @@ void UWorld::Render()
 
 void UWorld::RenderViewports(ACameraActor* Camera, FViewport* Viewport)
 {
+    // BVH 초기화 및 빌드
+    BVH = new FBVH();
+    BVH->Build(Level->GetActors());
+
     // 뷰포트의 실제 크기로 aspect ratio 계산
     float ViewportAspectRatio = static_cast<float>(Viewport->GetSizeX()) / static_cast<float>(
         Viewport->GetSizeY());
@@ -274,7 +279,7 @@ void UWorld::RenderViewports(ACameraActor* Camera, FViewport* Viewport)
 
     Renderer->BeginLineBatch();
     Renderer->SetViewModeType(ViewModeIndex);
-
+    Renderer->OMSetDepthStencilState(EComparisonFunc::LessEqual);
         int AllActorCount = 0;
         int FrustumCullCount = 0;
 
@@ -362,45 +367,80 @@ void UWorld::RenderViewports(ACameraActor* Camera, FViewport* Viewport)
     RenderEngineActors(ViewMatrix, ProjectionMatrix, Viewport);
 
     // Pass 2: 데칼 렌더링 (Depth 버퍼를 읽어서 다른 오브젝트 위에 투영)
-    for (AActor* Actor : LevelActors)
-    {
-        if (!Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_Primitives))
-        {
-            continue;
-        }
-        if (!Actor)
-        {
-            continue;
-        }
-        if (Actor->GetActorHiddenInGame())
-        {
-            continue;
-        }
+    //for (AActor* Actor : LevelActors)
+    //{
+    //    if (!Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_Primitives))
+    //    {
+    //        continue;
+    //    }
+    //    if (!Actor)
+    //    {
+    //        continue;
+    //    }
+    //    if (Actor->GetActorHiddenInGame())
+    //    {
+    //        continue;
+    //    }
 
-        for (UActorComponent* Component : Actor->GetComponents())
+    //    for (UActorComponent* Component : Actor->GetComponents())
+    //    {
+    //        if (!Component)
+    //        {
+    //            continue;
+    //        }
+
+    //        if (UActorComponent* ActorComp = Cast<UActorComponent>(Component))
+    //        {
+    //            if (!ActorComp->IsActive())
+    //            {
+    //                continue;
+    //            }
+    //        }
+
+    //        // 데칼 컴포넌트만 렌더링
+    //        if (UDecalComponent* DecalComp = Cast<UDecalComponent>(Component))
+    //        {
+    //            bool bIsSelected = SelectionManager.IsActorSelected(Actor);
+    //            Renderer->UpdateHighLightConstantBuffer(bIsSelected, rgb, 0, 0, 0, 0);
+    //            DecalComp->Render(Renderer, ViewMatrix, ProjectionMatrix, Viewport);
+    //        }
+    //    }
+    //}
+
+    // Pass 3: 데칼 프로젝션 렌더링
+    if (Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_DecalProjection))
+    {
+        for (AActor* Actor : LevelActors)
         {
-            if (!Component)
+            if (!Actor)
+            {
+                continue;
+            }
+            if (Actor->GetActorHiddenInGame())
             {
                 continue;
             }
 
-            if (UActorComponent* ActorComp = Cast<UActorComponent>(Component))
+            for (UActorComponent* Component : Actor->GetComponents())
             {
-                if (!ActorComp->IsActive())
+                if (!Component)
                 {
                     continue;
                 }
-            }
 
-            // 데칼 컴포넌트만 렌더링
-            if (UDecalComponent* DecalComp = Cast<UDecalComponent>(Component))
-            {
-                bool bIsSelected = SelectionManager.IsActorSelected(Actor);
-                Renderer->UpdateHighLightConstantBuffer(bIsSelected, rgb, 0, 0, 0, 0);
-                DecalComp->Render(Renderer, ViewMatrix, ProjectionMatrix, Viewport);
+                // 데칼 컴포넌트만 렌더링
+                if (UDecalProjectionComponent* DecalProjectionComp = Cast<UDecalProjectionComponent>(Component))
+                {
+                    if (!DecalProjectionComp->IsActive())
+                    {
+                        continue;
+                    }
+                    DecalProjectionComp->Render(Renderer, GetBVH(), ViewMatrix, ProjectionMatrix);
+                }
             }
         }
     }
+    
 
     Renderer->EndLineBatch(FMatrix::Identity(), ViewMatrix, ProjectionMatrix);
 }

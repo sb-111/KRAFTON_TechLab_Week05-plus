@@ -94,8 +94,9 @@ PS_INPUT mainVS(VS_INPUT input)
     float3 WorldPos = mul(float4(input.position, 1.0f), WorldMatrix);
     
     output.position = mul(float4(WorldPos, 1.0f), VP);
+    output.position.z -= 0.0001f;
     output.decalPos = mul(float4(WorldPos, 1.0f), DecalProj);
-    output.color = float4(1, 1, 1, 1);
+    output.color = float4(1, 1, 0, 1);
     output.normal = input.normal;
     output.texCoord = input.texCoord;
     
@@ -110,14 +111,12 @@ float4 mainPS(PS_INPUT input) : SV_TARGET
         discard;
     }
     float4 finalColor = input.color;
-    finalColor.rgb = lerp(finalColor.rgb, LerpColor.rgb, LerpColor.a) * (1.0f - HasMaterial);
+    //finalColor.rgb = lerp(finalColor.rgb, LerpColor.rgb, LerpColor.a) * (1.0f - HasMaterial);
     //finalColor.rgb += Material.DiffuseColor * HasMaterial;
+    float2 DecalUV = float2(input.decalPos.x + 0.5f, input.decalPos.y + 0.5f);
+    finalColor.rgb = g_DiffuseTexColor.Sample(g_Sample, DecalUV);
     
-    if (HasMaterial && HasTexture)
-    {
-        float2 uv = input.texCoord + UVScrollSpeed * UVScrollTime;
-        finalColor.rgb = g_DiffuseTexColor.Sample(g_Sample, uv);
-    }
+    //finalColor.rg = DecalUV;
     return finalColor;
 }
 

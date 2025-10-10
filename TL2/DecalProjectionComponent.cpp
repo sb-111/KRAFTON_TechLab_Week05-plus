@@ -69,10 +69,57 @@ void UDecalProjectionComponent::Render(URenderer* Renderer, const FBVH* BVH, con
 		{
 			if (UStaticMeshComponent* MeshComp = Cast<UStaticMeshComponent>(Component))
 			{
-				if (MeshComp->GetStaticMesh())
+				UStaticMesh* Mesh = MeshComp->GetStaticMesh();
+				if (Mesh)
 				{
 					Renderer->UpdateConstantBuffer(MeshComp->GetWorldMatrix(), View, Proj);
-					Renderer->DrawIndexedPrimitiveComponent(MeshComp->GetStaticMesh(), D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, MeshComp->GetMaterailSlots());
+					//Renderer->DrawIndexedPrimitiveComponent(MeshComp->GetStaticMesh(), D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, MeshComp->GetMaterailSlots());
+
+                    // 디버그: StaticMesh 렌더링 통계
+
+                    UINT stride = 0;
+                    switch (Mesh->GetVertexType())
+                    {
+                    case EVertexLayoutType::PositionColor:
+                        stride = sizeof(FVertexSimple);
+                        break;
+                    case EVertexLayoutType::PositionColorTexturNormal:
+                        stride = sizeof(FVertexDynamic);
+                        break;
+                    case EVertexLayoutType::PositionBillBoard:
+                        stride = sizeof(FBillboardVertexInfo_GPU);
+                        break;
+                    default:
+                        // Handle unknown or unsupported vertex types
+                        assert(false && "Unknown vertex type!");
+                        return; // or log an error
+                    }
+                    UINT offset = 0;
+
+                    ID3D11Buffer* VertexBuffer = Mesh->GetVertexBuffer();
+                    ID3D11Buffer* IndexBuffer = Mesh->GetIndexBuffer();
+                    uint32 VertexCount = Mesh->GetVertexCount();
+                    uint32 IndexCount = Mesh->GetIndexCount();
+
+					ctx->IASetVertexBuffers(0, 1, &VertexBuffer, &stride, &offset);
+					ctx->IASetIndexBuffer(IndexBuffer, DXGI_FORMAT_R32_UINT, 0);
+					ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+
+					const TArray<FGroupInfo>& MeshGroupInfos = Mesh->GetMeshGroupInfo();
+					if (MeshGroupInfos.Num() == 0)
+					{
+						ctx->DrawIndexed(IndexCount, 0, 0);
+					}
+					else 
+					{
+						const uint32 NumMeshGroupInfos = static_cast<uint32>(MeshGroupInfos.size());
+						for (uint32 i = 0; i < NumMeshGroupInfos; ++i)
+						{
+							ctx->DrawIndexed(MeshGroupInfos[i].IndexCount, MeshGroupInfos[i].StartIndex, 0);
+						}
+
+					}
 				}
 			}
 		}

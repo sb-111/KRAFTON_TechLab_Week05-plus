@@ -5,6 +5,7 @@
 #include "ObjManager.h"
 #include "d3dtk/WICTextureLoader.h"
 #include "TextQuad.h"
+#include "ResourceManager.h"
 
 #define GRIDNUM 100
 #define AXISLENGTH 100
@@ -38,6 +39,7 @@ void UResourceManager::Initialize(ID3D11Device* InDevice, ID3D11DeviceContext* I
 
     CreateTextBillboardMesh();//"TextBillboard"
     CreateBillboardMesh();//"Billboard"
+    CreateQuad("Quad");
 
     CreateTextBillboardTexture();
     
@@ -369,7 +371,7 @@ void UResourceManager::InitShaderILMap()
 {
     TArray<D3D11_INPUT_ELEMENT_DESC> layout;
 
-    layout.Add({ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 });
+    layout.Add({ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 });
     ShaderToInputLayoutMap["HeightFogShader.hlsl"] = layout;
     layout.clear();
 
@@ -433,6 +435,50 @@ void UResourceManager::CreateTextBillboardTexture()
     UTexture* TextBillboardTexture = NewObject<UTexture>();
     TextBillboardTexture->Load("TextBillboard.dds",Device);
     Add<UTexture>("TextBillboard.dds", TextBillboardTexture);
+}
+
+void UResourceManager::CreateQuad(const FString& FilePath)
+{
+    // 이미 있으면 패스
+    if (ResourceMap[FilePath])
+    {
+        return;
+    }
+
+    TArray<FVector> vertices;
+    TArray<uint32> indices;
+
+    // ─────────────────────────────
+    // 8개의 꼭짓점 (AABB)
+    // ─────────────────────────────
+    vertices.push_back(FVector(-1.0f, -1.0f, 0.0f)); // 0
+    vertices.push_back(FVector(1.0f, -1.0f, 0.0f)); // 1
+    vertices.push_back(FVector(1.0f, 1.0f, 0.0f)); // 2
+    vertices.push_back(FVector(-1.0f, 1.0f, 0.0f)); // 3
+
+    // ─────────────────────────────
+    // 
+    // ─────────────────────────────
+    uint32 QuadIndices[] = {
+        0, 1, 2, 0, 2, 3,
+    };
+
+    indices.insert(indices.end(), std::begin(QuadIndices), std::end(QuadIndices));
+
+    // ─────────────────────────────
+    // MeshData 생성 및 등록
+    // ─────────────────────────────
+    FMeshData* MeshData = new FMeshData();
+    MeshData->Vertices = vertices;
+    MeshData->Indices = indices;
+
+    UStaticMesh* Mesh = NewObject<UStaticMesh>();
+    Mesh->Load(MeshData, Device);
+    //Mesh->SetTopology(EPrimitiveTopology::LineList); // ✅ 꼭 LineList로 설정
+
+    Add<UStaticMesh>(FilePath, Mesh);
+
+    UMeshLoader::GetInstance().AddMeshData(FilePath, MeshData);
 }
 
 

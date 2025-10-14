@@ -280,7 +280,7 @@ void D3D11RHI::OMSetRenderTargets(bool bIsSwapchain)
     {
         ID3D11RenderTargetView* RTVList[]{ RenderTargetView, IdBufferRTV };
 
-        DeviceContext->OMSetRenderTargets(2, RTVList, DepthStencilView);
+        DeviceContext->OMSetRenderTargets(2, RTVList, nullptr);
     }
     else
     {
@@ -418,7 +418,7 @@ void D3D11RHI::CreateFrameBuffer()
     Device->CreateRenderTargetView(OffScreenBuffer, &OffScreenRTVDesc, &OffScreenRTV);
 
     D3D11_SHADER_RESOURCE_VIEW_DESC OffScreenSRVDesc{};
-    OffScreenSRVDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    OffScreenSRVDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
     OffScreenSRVDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
     OffScreenSRVDesc.Texture2D.MipLevels = 1;
     OffScreenSRVDesc.Texture2D.MostDetailedMip = 0;

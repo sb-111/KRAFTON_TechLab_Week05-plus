@@ -33,6 +33,8 @@ void FViewportClient::Tick(float DeltaTime)
 
 void FViewportClient::Draw(FViewport* Viewport)
 {
+
+
     if (!Viewport || !World)
     {
         return;
@@ -67,11 +69,12 @@ void FViewportClient::Draw(FViewport* Viewport)
         }
     }
 
+    
     // Renderer에게 뷰포트 렌더링 요청
     if (World && World->GetRenderer())
     {
         URenderer* Renderer = World->GetRenderer();
-
+        Renderer->GetRHIDevice()->OMSetRenderTargets(false);
         // ViewMode 설정 (Renderer가 직접 관리)
         Renderer->SetViewModeIndex(ViewModeIndex);
 

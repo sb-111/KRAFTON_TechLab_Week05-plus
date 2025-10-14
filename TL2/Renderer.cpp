@@ -18,6 +18,7 @@
 #include "Frustum.h"
 #include "BoundingVolume.h"
 #include "GizmoActor.h"
+#include "ExponentialHeightFogComponent.h"
 
 
 URenderer::URenderer(URHIDevice* InDevice) : RHIDevice(InDevice)
@@ -434,7 +435,8 @@ void URenderer::RenderActorsInViewport(UWorld* World, const FMatrix& ViewMatrix,
     TArray<UDecalComponent*> Decals;
     TArray<UPrimitiveComponent*> RenderPrimitivesWithOutDecal;
     TArray<UBillboardComponent*> BillboardComponentList;
-
+    
+    UExponentialHeightFogComponent* FogComponent = nullptr;
     if (!Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_Primitives))
     {
         return;
@@ -535,6 +537,10 @@ void URenderer::RenderActorsInViewport(UWorld* World, const FMatrix& ViewMatrix,
                 UpdateSetCBuffer(HighLightBufferType(bIsSelected, rgb, 0, 0, 0, 0));
                 Primitive->Render(this, ViewMatrix, ProjectionMatrix, Viewport->GetShowFlags());
             }
+            else
+            {
+                FogComponent = Cast<UExponentialHeightFogComponent>(ActorComp);
+            }
         }
     }
 
@@ -574,6 +580,12 @@ void URenderer::RenderActorsInViewport(UWorld* World, const FMatrix& ViewMatrix,
         }
     }
 
+    RHIDevice->OMSetRenderTargets(true);
+    if (FogComponent)
+    {
+
+        FogComponent->Render(this, ViewMatrix, ProjectionMatrix, Viewport);
+    }
     // BVH 바운드 시각화
     if (Viewport->IsShowFlagEnabled(EEngineShowFlags::SF_BVH))
     {

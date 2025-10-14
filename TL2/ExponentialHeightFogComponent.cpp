@@ -1,6 +1,6 @@
 ﻿#include "pch.h"
 #include "ExponentialHeightFogComponent.h"
-
+#include "MeshLoader.h"
 
 void UExponentialHeightFogComponent::Render(URenderer* Renderer, const FMatrix& View, const FMatrix& Projection, FViewport* Viewport)
 {
@@ -26,21 +26,30 @@ void UExponentialHeightFogComponent::Render(URenderer* Renderer, const FMatrix& 
 	Viewport->GetSizeY())));
 
 	
-
+	UStaticMesh* CubeMesh = UResourceManager::GetInstance().Get<UStaticMesh>("Quad");
 	//셰이더 설정
-	D3D11RHI* RHIDevice = static_cast<D3D11RHI*>(Renderer->GetRHIDevice());
-	ID3D11DeviceContext* DeviceContext = RHIDevice->GetDeviceContext();
-	
 	Renderer->PrepareShader(UResourceManager::GetInstance().Load<UShader>("HeightFogShader.hlsl"));
 
-	
-	//텍스처 설정
-	
+	D3D11RHI* RHIDevice = static_cast<D3D11RHI*>(Renderer->GetRHIDevice());
+	ID3D11DeviceContext* DeviceContext = RHIDevice->GetDeviceContext();
+	UINT Stride = sizeof(FVector4);
+	UINT Offset = 0;
+	ID3D11Buffer* VertexBuffer = CubeMesh->GetVertexBuffer();
+	ID3D11Buffer* IndexBuffer = CubeMesh->GetIndexBuffer();
+	DeviceContext->IASetVertexBuffers(0, 1, &VertexBuffer, &Stride, &Offset);
+	DeviceContext->IASetIndexBuffer(IndexBuffer, DXGI_FORMAT_R32_UINT, 0);
+	DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	ID3D11ShaderResourceView* SRVList[]{ RHIDevice->GetDepthSRV(), RHIDevice->GetOffScreenSRV() };
+	//텍스처 설정
+	ID3D11ShaderResourceView* SRVList[]{ RHIDevice->GetOffScreenSRV(), RHIDevice->GetDepthSRV() };
 
 	DeviceContext->PSSetShaderResources(0, 2, SRVList);
 
 	RHIDevice->PSSetDefaultSampler(0);
+
+	DeviceContext->DrawIndexed(CubeMesh->GetIndexCount(), 0, 0);
 	
+	SRVList[0] = nullptr; SRVList[1] = nullptr;
+	DeviceContext->PSSetShaderResources(0, 2, SRVList);
+	RHIDevice->OMSetRenderTargets(true);
 }

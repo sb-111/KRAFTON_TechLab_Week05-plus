@@ -148,5 +148,8 @@ void UStaticMesh::ReleaseResources()
 
 void UStaticMesh::SetAABB()
 {
-    AABB.InitAABB(StaticMeshAsset->Vertices);
+    if (StaticMeshAsset)
+    {
+        AABB.InitAABB(StaticMeshAsset->Vertices);
+    }
 }

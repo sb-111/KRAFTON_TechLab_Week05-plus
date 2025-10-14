@@ -55,7 +55,8 @@ void URenderer::BeginFrame()
 
     //OM
     //RHIDevice->OMSetBlendState();
-    RHIDevice->OMSetRenderTargets();
+    //오프스크린 먼저 그림
+    RHIDevice->OMSetRenderTargets(true);
 }
 
 void URenderer::PrepareShader(FShader& InShader)

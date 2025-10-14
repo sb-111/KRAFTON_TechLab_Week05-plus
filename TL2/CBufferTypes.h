@@ -39,6 +39,7 @@ constexpr bool TYPENAME##SetPS = SETPS;\
 MACRO(ModelBufferType)					\
 MACRO(ViewProjBufferType)					\
 MACRO(BillboardBufferType)					\
+MACRO(FViewProjectionInverse)               \
 MACRO(FPixelConstBufferType)					\
 MACRO(HighLightBufferType)					\
 MACRO(ColorBufferType)					\
@@ -46,11 +47,12 @@ MACRO(UVScrollCB)					\
 MACRO(DecalMatrixCB)					\
 MACRO(ViewportBufferType)					\
 MACRO(DecalAlphaBufferType)					\
-MACRO(HeightFogBufferType)                  \
+MACRO(FHeightFogBufferType)                  \
 
 CBUFFER_INFO(ModelBufferType, 0, true, false)
 CBUFFER_INFO(ViewProjBufferType, 1, true, false)
 CBUFFER_INFO(BillboardBufferType, 2, true, false)
+CBUFFER_INFO(FViewProjectionInverse, 3, false, true)
 CBUFFER_INFO(FPixelConstBufferType, 4, false, true)
 CBUFFER_INFO(HighLightBufferType, 2, true, true)
 CBUFFER_INFO(ColorBufferType, 3, false, true)
@@ -58,7 +60,7 @@ CBUFFER_INFO(UVScrollCB, 5, false, true)
 CBUFFER_INFO(DecalMatrixCB, 7, false, true)
 CBUFFER_INFO(ViewportBufferType, 6, false, true)
 CBUFFER_INFO(DecalAlphaBufferType, 8, false, true)
-CBUFFER_INFO(HeightFogBufferType, 8, false, true)
+CBUFFER_INFO(FHeightFogBufferType, 8, false, true)
 
 
 //Create 
@@ -95,6 +97,12 @@ struct BillboardBufferType
     FVector cameraUp;*/
 };
 
+//PS : b3
+struct FViewProjectionInverse
+{
+    FMatrix ViewProjectionMatrixInverse;
+};
+
 //PS : b4
 struct FPixelConstBufferType
 {
@@ -128,7 +136,7 @@ struct UVScrollCB
     float Time;
     float Pad;
 };
-
+    
 //PS : b7
 struct DecalMatrixCB
 {
@@ -154,7 +162,7 @@ struct DecalAlphaBufferType
 };
 
 //PS : b8
-struct HeightFogBufferType
+struct FHeightFogBufferType
 {
     FLinearColor FogInscatteringColor;
 

@@ -67,6 +67,7 @@ void D3D11RHI::ClearBackBuffer()
 {
     float ClearColor[4] = { 0.025f, 0.025f, 0.025f, 1.0f };
     DeviceContext->ClearRenderTargetView(RenderTargetView, ClearColor);
+    DeviceContext->ClearRenderTargetView(OffScreenRTV, ClearColor);
     float IDColor[4] = { 0.0f,0.0f,0.0f,0.0f };
     DeviceContext->ClearRenderTargetView(IdBufferRTV, IDColor);
 }
@@ -273,11 +274,21 @@ void D3D11RHI::RSSetViewport()
     DeviceContext->RSSetViewports(1, &ViewportInfo);
 }
 
-void D3D11RHI::OMSetRenderTargets()
+void D3D11RHI::OMSetRenderTargets(bool bIsSwapchain)
 {
-    ID3D11RenderTargetView* RTVList[]{ RenderTargetView, IdBufferRTV };
+    if (bIsSwapchain)
+    {
+        ID3D11RenderTargetView* RTVList[]{ RenderTargetView, IdBufferRTV };
 
-    DeviceContext->OMSetRenderTargets(2, RTVList, DepthStencilView);
+        DeviceContext->OMSetRenderTargets(2, RTVList, DepthStencilView);
+    }
+    else
+    {
+        ID3D11RenderTargetView* RTVList[]{ OffScreenRTV, IdBufferRTV };
+
+        DeviceContext->OMSetRenderTargets(2, RTVList, DepthStencilView);
+        
+    }
 }
 
 void D3D11RHI::OMSetBlendState(bool bIsBlendMode)
@@ -381,6 +392,40 @@ void D3D11RHI::CreateFrameBuffer()
 
     Device->CreateShaderResourceView(depthBuffer, &srvDesc, &DepthSRV);
 
+
+    ID3D11Texture2D* OffScreenBuffer = nullptr;
+    //오프스크린 텍스처
+    D3D11_TEXTURE2D_DESC TextureDesc{};
+
+    TextureDesc.Width = swapDesc.BufferDesc.Width;
+    TextureDesc.Height = swapDesc.BufferDesc.Height;
+    TextureDesc.MipLevels = 1;
+    //스왑체인과 동일한 포맷이 필요
+    TextureDesc.Format = DXGI_FORMAT_B8G8R8A8_TYPELESS;
+    TextureDesc.ArraySize = 1;
+    TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    TextureDesc.CPUAccessFlags = 0;
+    TextureDesc.MiscFlags = 0;
+    TextureDesc.SampleDesc.Count = 1;
+    //GPU에서 읽고 써야함
+    TextureDesc.Usage = D3D11_USAGE_DEFAULT;
+
+    Device->CreateTexture2D(&TextureDesc, nullptr, &OffScreenBuffer);
+    D3D11_RENDER_TARGET_VIEW_DESC OffScreenRTVDesc{};
+    OffScreenRTVDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    OffScreenRTVDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+    OffScreenRTVDesc.Texture2D.MipSlice = 0;
+    Device->CreateRenderTargetView(OffScreenBuffer, &OffScreenRTVDesc, &OffScreenRTV);
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC OffScreenSRVDesc{};
+    OffScreenSRVDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    OffScreenSRVDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    OffScreenSRVDesc.Texture2D.MipLevels = 1;
+    OffScreenSRVDesc.Texture2D.MostDetailedMip = 0;
+    Device->CreateShaderResourceView(OffScreenBuffer, &OffScreenSRVDesc, &OffScreenSRV);
+    
+
+    OffScreenBuffer->Release();
     depthBuffer->Release(); // 뷰만 참조 유지
 }
 
@@ -503,6 +548,17 @@ void D3D11RHI::ReleaseFrameBuffer()
     {
         DepthStencilView->Release();
         DepthStencilView = nullptr;
+    }
+
+    if (OffScreenSRV)
+    {
+        OffScreenSRV->Release();
+        OffScreenSRV = nullptr;
+    }
+    if (OffScreenRTV)
+    {
+        OffScreenRTV->Release();
+        OffScreenRTV = nullptr;
     }
 }
 

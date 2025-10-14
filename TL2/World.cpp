@@ -22,6 +22,7 @@
 #include"DecalActor.h"
 #include "TimeProfile.h"
 #include "SpotLightComponent.h"
+#include "ExponentialHeightFogComponent.h"
 
 
 extern float CLIENTWIDTH;

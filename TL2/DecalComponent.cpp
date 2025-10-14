@@ -146,16 +146,16 @@ void UDecalComponent::Render(URenderer* Renderer, UPrimitiveComponent* Component
     Renderer->OMSetBlendState(true);                  // (SrcAlpha, InvSrcAlpha)인지 내부 확인
 
     // =========================
-    // RTV와 DSV 모두 유지
+    // RTV와 DSV 모두 유지(기존 것 그대로 사용하면 굳이 Get Set해줄 필요 없음
     // =========================
-    ID3D11RenderTargetView* currentRTV = nullptr;
-    ID3D11DepthStencilView* currentDSV = nullptr;
+    //ID3D11RenderTargetView* currentRTV = nullptr;
+    //ID3D11DepthStencilView* currentDSV = nullptr;
     ID3D11DeviceContext* ctx = Renderer->GetRHIDevice()->GetDeviceContext();
 
-    ctx->OMGetRenderTargets(1, &currentRTV, &currentDSV);        // 현재 RTV와 DSV 핸들 얻고
-    ctx->OMSetRenderTargets(1, &currentRTV, currentDSV);         // RTV와 DSV 모두 유지
-    if (currentRTV) currentRTV->Release();                       // 로컬 ref release
-    if (currentDSV) currentDSV->Release();                       // 로컬 ref release
+    //ctx->OMGetRenderTargets(1, &currentRTV, &currentDSV);        // 현재 RTV와 DSV 핸들 얻고
+    //ctx->OMSetRenderTargets(1, &currentRTV, currentDSV);         // RTV와 DSV 모두 유지
+    //if (currentRTV) currentRTV->Release();                       // 로컬 ref release
+    //if (currentDSV) currentDSV->Release();                       // 로컬 ref release
 
     // 데칼은 깊이 "읽기"만 (LessEqual + DepthWrite Off)
     Renderer->OMSetDepthStencilState(EComparisonFunc::LessEqualReadOnly);
@@ -187,7 +187,7 @@ void UDecalComponent::Render(URenderer* Renderer, UPrimitiveComponent* Component
     ctx->PSSetShaderResources(0, 1, &nullSRV);
 
     // 원래 DSV/RTV 복원 (렌더러가 백버퍼/DSV 재바인딩)
-    Renderer->GetRHIDevice()->OMSetRenderTargets();
+    //Renderer->GetRHIDevice()->OMSetRenderTargets(false);
 
     // 상태 복원
     Renderer->OMSetBlendState(false);

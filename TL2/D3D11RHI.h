@@ -80,7 +80,7 @@ public:
     void RSSetDefaultState() override;
     void RSSetDecalState() override;
     void RSSetViewport() override;
-    void OMSetRenderTargets() override;
+    void OMSetRenderTargets(bool bIsSwapchain) override;
     void OMSetBlendState(bool bIsBlendMode) override;
     void Present() override;
 	void PSSetDefaultSampler(UINT StartSlot) override;
@@ -112,6 +112,10 @@ public:
     inline ID3D11ShaderResourceView* GetDepthSRV()
     {
         return DepthSRV;
+    }
+    inline ID3D11ShaderResourceView* GetOffScreenSRV()
+    {
+        return OffScreenSRV;
     }
     inline ID3D11Texture2D* GetIdBuffer()
     {
@@ -215,8 +219,10 @@ private:
 
     ID3D11RenderTargetView* IdBufferRTV = nullptr;
     ID3D11RenderTargetView* RenderTargetView{};//
+    ID3D11RenderTargetView* OffScreenRTV = nullptr;
 
     ID3D11DepthStencilView* DepthStencilView{};//
+    ID3D11ShaderResourceView* OffScreenSRV = nullptr;
     ID3D11ShaderResourceView* DepthSRV{}; // Depth buffer를 셰이더에서 읽기 위한 SRV
 
 

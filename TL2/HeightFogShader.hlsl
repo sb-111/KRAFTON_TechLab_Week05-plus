@@ -5,7 +5,6 @@ cbuffer ViewProjBuffer : register(b1)
 }
 cbuffer InvWorldBuffer : register(b4)
 {
-    row_major float4x4 WorldMatrix;
     row_major float4x4 ViewProjMatrixInverse;
 }
 

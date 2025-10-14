@@ -60,8 +60,9 @@ PS_OUTPUT mainPS(PS_INPUT Input)
 {
     PS_OUTPUT Output;
     
-    float2 UvPosition = Input.Position.xy / ViewportRect.zw;
-    float4 OriginalColor = ColorTexture.Sample(Sampler, UvPosition);
+    float2 viewportLocalPos = Input.Position.xy - ViewportRect.xy;
+    float2 viewportUV = viewportLocalPos / ViewportRect.zw;
+    float4 OriginalColor = ColorTexture.Sample(Sampler, viewportUV);
     //float Depth = DepthTexture.Sample(Sampler, UvPosition);
     
     //float4 NDCPosition = float4((UvPosition.x - 0.5f) * 2.0f, (0.5f - UvPosition.y) * 2.0f, Depth, 1.0f);

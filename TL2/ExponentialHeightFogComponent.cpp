@@ -32,7 +32,7 @@ void UExponentialHeightFogComponent::Render(URenderer* Renderer, const FMatrix& 
 
 	D3D11RHI* RHIDevice = static_cast<D3D11RHI*>(Renderer->GetRHIDevice());
 	ID3D11DeviceContext* DeviceContext = RHIDevice->GetDeviceContext();
-	UINT Stride = sizeof(FVector4);
+	UINT Stride = sizeof(FVector);
 	UINT Offset = 0;
 	ID3D11Buffer* VertexBuffer = CubeMesh->GetVertexBuffer();
 	ID3D11Buffer* IndexBuffer = CubeMesh->GetIndexBuffer();

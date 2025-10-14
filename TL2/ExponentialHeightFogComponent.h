@@ -4,6 +4,8 @@
 class UExponentialHeightFogComponent : public USceneComponent
 {
 public:
+    DECLARE_CLASS(UExponentialHeightFogComponent, USceneComponent);
+
     void Render(URenderer* Renderer, const FMatrix& View, const FMatrix& Projection, FViewport* Viewport);
 
 private:

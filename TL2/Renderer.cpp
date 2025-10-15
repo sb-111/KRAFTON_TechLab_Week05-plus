@@ -363,7 +363,7 @@ void URenderer::RenderViewPorts(UWorld* World)
 void URenderer::RenderSceneDepthPass(UWorld* World, const FMatrix& ViewMatrix, const FMatrix& ProjectionMatrix)
 {
     // +-+ Set Render State +-+
-    RHIDevice->OMSetDepthOnlyTarget();     // DSV binding
+    RHIDevice->OMSetRenderTargets(ERenderTargetType::Frame);     // DSV binding
     RHIDevice->OMSetBlendState(false);     // color write mask = 0
     RHIDevice->RSSetDefaultState();        // solid fill, back-face culling
     RHIDevice->IASetPrimitiveTopology();
@@ -429,14 +429,8 @@ void URenderer::RenderBasePass(UWorld* World, ACameraActor* Camera, FViewport* V
     FMatrix ProjectionMatrix = Camera->GetProjectionMatrix(ViewportAspectRatio, Viewport);
 
     // 씬의 액터들을 렌더링
-    if (this->CurrentViewMode == EViewModeIndex::VMI_SceneDepth)
-    {
-         RenderSceneDepthPass(World, ViewMatrix, ProjectionMatrix);
-    }
-    else
-    {   // General Rendering (color + depth)
-        RenderActorsInViewport(World, ViewMatrix, ProjectionMatrix, Viewport);
-    }
+    // General Rendering (color + depth)
+    RenderActorsInViewport(World, ViewMatrix, ProjectionMatrix, Viewport);
 
     // Gizmo 렌더링 (에디터 전용)
     if (!World->IsPIEWorld())

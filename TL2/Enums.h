@@ -290,6 +290,7 @@ enum class EVertexLayoutType : uint8
 
     PositionColor,
     PositionColorTexturNormal,
+    PositionColorTexturNormalTangentBitangent,
     PositionUV,
     PositionBillBoard,
     PositionCollisionDebug,

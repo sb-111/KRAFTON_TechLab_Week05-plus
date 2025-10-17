@@ -216,12 +216,13 @@ FMeshData* UMeshLoader::LoadMesh(const std::filesystem::path& FilePath)
     {
         const FVector& n = MeshData->Normal[i];
         const FVector& t = MeshData->Tangent[i];
+        const FVector& b = MeshData->Bitangent[i];
 
         // Gram-Schmidt 직교화
         FVector tangent = (t - n * n.Dot(t)).GetSafeNormal();
 
         // 왼손 좌표계인지 확인
-        if (FVector::Cross(n, t).Dot(MeshData->Bitangent[i]) < 0.0f)
+        if (FVector::Cross(n, tangent).Dot(b) < 0.0f)
         {
             tangent = tangent * -1.0f;
         }
